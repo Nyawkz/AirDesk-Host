@@ -113,15 +113,15 @@ void serve(SOCKET client){
   shutdown(client,SD_SEND);closesocket(client);
 }
 }
-int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
+int main(){
   SetProcessDPIAware();
   HRESULT com=CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-  WSADATA wsa{};if(WSAStartup(MAKEWORD(2,2),&wsa)!=0){MessageBoxW(nullptr,L"Could not initialize Winsock.",L"AirDesk Host",MB_ICONERROR);if(SUCCEEDED(com))CoUninitialize();return 1;}
-  SOCKET server=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);if(server==INVALID_SOCKET){MessageBoxW(nullptr,L"Could not create local server socket.",L"AirDesk Host",MB_ICONERROR);WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 1;}
+  WSADATA wsa{};if(WSAStartup(MAKEWORD(2,2),&wsa)!=0){std::cerr<<"Could not initialize Winsock.\\n";if(SUCCEEDED(com))CoUninitialize();return 1;}
+  SOCKET server=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);if(server==INVALID_SOCKET){std::cerr<<"Could not create local server socket.\\n";WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 1;}
   BOOL reuse=TRUE;setsockopt(server,SOL_SOCKET,SO_REUSEADDR,reinterpret_cast<const char*>(&reuse),sizeof(reuse));
   const std::string ip=localAddress();
   sockaddr_in address{};address.sin_family=AF_INET;address.sin_port=htons(kPort);inet_pton(AF_INET,ip.c_str(),&address.sin_addr);
-  if(bind(server,reinterpret_cast<sockaddr*>(&address),sizeof(address))==SOCKET_ERROR||listen(server,8)==SOCKET_ERROR){MessageBoxW(nullptr,L"Port 8765 is unavailable. Close another AirDesk Host instance or change the port.",L"AirDesk Host",MB_ICONERROR);closesocket(server);WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 1;}
+  if(bind(server,reinterpret_cast<sockaddr*>(&address),sizeof(address))==SOCKET_ERROR||listen(server,8)==SOCKET_ERROR){std::cerr<<"Port 8765 is unavailable. Close another AirDesk Host instance.\\n";closesocket(server);WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 1;}
   const std::string url="http://"+ip+":"+std::to_string(kPort)+"/";
   std::cout<<"AirDesk Host is running.\nOpen on this PC or another device on the same Wi-Fi:\n"<<url<<"\n\nPrototype: local JPEG polling + mouse input. Do not expose this port to the internet.\n";
   MessageBoxA(nullptr,("AirDesk Host is running.\n\nOpen this address on your tablet or phone (same Wi-Fi):\n"+url+"\n\nKeep this window open while connected.").c_str(),"AirDesk Host",MB_ICONINFORMATION);
