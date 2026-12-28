@@ -22,13 +22,14 @@
 namespace {
 constexpr unsigned short kPort = 8765;
 using Bytes = std::vector<unsigned char>;
+bool g_inputEnabled = false;
 
 std::string receiverPage() {
   return R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#090b10"><title>AirDesk Receiver</title><style>
 *{box-sizing:border-box}body{margin:0;background:#090b10;color:#f4f6fb;font:14px system-ui;min-height:100vh;display:flex;flex-direction:column}.bar{height:56px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #252c39}.brand{font-weight:800;letter-spacing:-.5px}.brand b{color:#a7f36b}.state{font-size:11px;color:#a7f36b}.stage{flex:1;display:grid;place-items:center;padding:12px;min-height:0}.screen{max-width:100%;max-height:calc(100vh - 100px);object-fit:contain;touch-action:none;border:1px solid #303846;border-radius:8px;background:#111720;box-shadow:0 20px 70px #0008}.bottom{padding:10px 18px;color:#8f9aaa;font-size:11px;display:flex;justify-content:space-between}.empty{color:#8993a2;text-align:center;line-height:1.7}
 </style></head><body><header class="bar"><div class="brand">Air<b>Desk</b></div><div class="state" id="state">● CONNECTED TO HOST</div></header><main class="stage"><img class="screen" id="screen" alt="Windows desktop stream"><div class="empty" id="empty">Waiting for the first frame…</div></main><footer class="bottom"><span>Local network · Prototype stream</span><span id="resolution">Screen capture</span></footer><script>
 const img=document.getElementById('screen'),empty=document.getElementById('empty'),state=document.getElementById('state');let loaded=false;
-function frame(){img.src='/screen.jpg?t='+Date.now()}img.onload=()=>{loaded=true;img.style.display='block';empty.style.display='none';state.textContent='● LIVE · LOCAL'};img.onerror=()=>{state.textContent='● RECONNECTING';setTimeout(frame,700)};img.style.display='none';frame();setInterval(()=>{if(loaded)frame()},120);
+function frame(){img.src='/screen.jpg?t='+Date.now()}img.onload=()=>{loaded=true;img.style.display='block';empty.style.display='none';state.textContent='● LIVE · LOCAL'};img.onerror=()=>{state.textContent='● RECONNECTING';setTimeout(frame,700)};img.style.display='none';frame();img.onload=()=>{loaded=true;img.style.display='block';empty.style.display='none';state.textContent='● LIVE · LOCAL';setTimeout(frame,120)};
 let last=0;function send(kind,x,y){const now=Date.now();if(kind==='move'&&now-last<35)return;last=now;const r=img.getBoundingClientRect();const nx=Math.max(0,Math.min(1,(x-r.left)/r.width)),ny=Math.max(0,Math.min(1,(y-r.top)/r.height));fetch('/input',{method:'POST',headers:{'Content-Type':'text/plain'},body:kind+' '+nx+' '+ny}).catch(()=>{})}
 img.addEventListener('pointermove',e=>send('move',e.clientX,e.clientY));img.addEventListener('pointerdown',e=>{img.setPointerCapture(e.pointerId);send('click',e.clientX,e.clientY)});img.addEventListener('contextmenu',e=>e.preventDefault());
 </script></body></html>)HTML";
