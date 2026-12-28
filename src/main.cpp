@@ -124,7 +124,6 @@ int main(){
   if(bind(server,reinterpret_cast<sockaddr*>(&address),sizeof(address))==SOCKET_ERROR||listen(server,8)==SOCKET_ERROR){std::cerr<<"Port 8765 is unavailable. Close another AirDesk Host instance.\\n";closesocket(server);WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 1;}
   const std::string url="http://"+ip+":"+std::to_string(kPort)+"/";
   std::cout<<"AirDesk Host is running.\nOpen on this PC or another device on the same Wi-Fi:\n"<<url<<"\n\nPrototype: local JPEG polling + mouse input. Do not expose this port to the internet.\n";
-  MessageBoxA(nullptr,("AirDesk Host is running.\n\nOpen this address on your tablet or phone (same Wi-Fi):\n"+url+"\n\nKeep this window open while connected.").c_str(),"AirDesk Host",MB_ICONINFORMATION);
   while(true){SOCKET client=accept(server,nullptr,nullptr);if(client==INVALID_SOCKET)break;serve(client);}
   closesocket(server);WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 0;
 }
