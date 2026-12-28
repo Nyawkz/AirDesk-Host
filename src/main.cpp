@@ -21,7 +21,6 @@
 
 namespace {
 constexpr unsigned short kPort = 8765;
-constexpr int kJpegQuality = 72;
 using Bytes = std::vector<unsigned char>;
 
 std::string receiverPage() {
@@ -53,11 +52,9 @@ bool captureJpeg(Bytes& output) {
   HGDIOBJ old=SelectObject(memory,bitmap); const BOOL copied=BitBlt(memory,0,0,width,height,screen,0,0,SRCCOPY|CAPTUREBLT);
   SelectObject(memory,old); DeleteDC(memory); ReleaseDC(nullptr,screen);
   if(!copied){DeleteObject(bitmap);return false;}
-  IWICImagingFactory* factory=nullptr; IWICBitmap* wicBitmap=nullptr; IWICStream* stream=nullptr; IWICBitmapEncoder* encoder=nullptr; IWICBitmapFrameEncode* frame=nullptr; IPropertyBag2* props=nullptr;
+  IWICImagingFactory* factory=nullptr; IWICBitmap* wicBitmap=nullptr; IWICBitmapEncoder* encoder=nullptr; IWICBitmapFrameEncode* frame=nullptr; IPropertyBag2* props=nullptr;
   HRESULT hr=CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory));
   if(SUCCEEDED(hr))hr=factory->CreateBitmapFromHBITMAP(bitmap,nullptr,WICBitmapUseAlpha,&wicBitmap);
-  if(SUCCEEDED(hr))hr=factory->CreateStream(&stream);
-  if(SUCCEEDED(hr))hr=stream->InitializeFromMemory(nullptr,0);
   // A growable HGLOBAL stream is used because frame size is not known in advance.
   IStream* memStream=nullptr; HGLOBAL global=GlobalAlloc(GMEM_MOVEABLE,0);
   if(SUCCEEDED(hr)){if(global)hr=CreateStreamOnHGlobal(global,TRUE,&memStream);else hr=E_OUTOFMEMORY;}
@@ -79,7 +76,7 @@ bool captureJpeg(Bytes& output) {
       if(FAILED(hr)||read!=output.size())output.clear();
     }
   }
-  if(props)props->Release();if(frame)frame->Release();if(encoder)encoder->Release();if(memStream)memStream->Release();if(stream)stream->Release();if(wicBitmap)wicBitmap->Release();if(factory)factory->Release();DeleteObject(bitmap);
+  if(props)props->Release();if(frame)frame->Release();if(encoder)encoder->Release();if(memStream)memStream->Release();if(wicBitmap)wicBitmap->Release();if(factory)factory->Release();DeleteObject(bitmap);
   return !output.empty();
 }
 void handleInput(const std::string& body) {
