@@ -29,7 +29,7 @@ std::string receiverPage() {
 *{box-sizing:border-box}body{margin:0;background:#090b10;color:#f4f6fb;font:14px system-ui;min-height:100vh;display:flex;flex-direction:column}.bar{height:56px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #252c39}.brand{font-weight:800;letter-spacing:-.5px}.brand b{color:#a7f36b}.state{font-size:11px;color:#a7f36b}.stage{flex:1;display:grid;place-items:center;padding:12px;min-height:0}.screen{max-width:100%;max-height:calc(100vh - 100px);object-fit:contain;touch-action:none;border:1px solid #303846;border-radius:8px;background:#111720;box-shadow:0 20px 70px #0008}.bottom{padding:10px 18px;color:#8f9aaa;font-size:11px;display:flex;justify-content:space-between}.empty{color:#8993a2;text-align:center;line-height:1.7}
 </style></head><body><header class="bar"><div class="brand">Air<b>Desk</b></div><div class="state" id="state">● CONNECTED TO HOST</div></header><main class="stage"><img class="screen" id="screen" alt="Windows desktop stream"><div class="empty" id="empty">Waiting for the first frame…</div></main><footer class="bottom"><span>Local network · Prototype stream</span><span id="resolution">Screen capture</span></footer><script>
 const img=document.getElementById('screen'),empty=document.getElementById('empty'),state=document.getElementById('state');let loaded=false;
-function frame(){img.src='/screen.jpg?t='+Date.now()}img.onload=()=>{loaded=true;img.style.display='block';empty.style.display='none';state.textContent='● LIVE · LOCAL'};img.onerror=()=>{state.textContent='● RECONNECTING';setTimeout(frame,700)};img.style.display='none';frame();img.onload=()=>{loaded=true;img.style.display='block';empty.style.display='none';state.textContent='● LIVE · LOCAL';setTimeout(frame,120)};
+function frame(){img.src='/screen.jpg?t='+Date.now()}img.onload=()=>{loaded=true;img.style.display='block';empty.style.display='none';state.textContent='● LIVE · LOCAL';setTimeout(frame,120)};img.onerror=()=>{state.textContent='● RECONNECTING';setTimeout(frame,700)};img.style.display='none';frame();
 let last=0;function send(kind,x,y){const now=Date.now();if(kind==='move'&&now-last<35)return;last=now;const r=img.getBoundingClientRect();const nx=Math.max(0,Math.min(1,(x-r.left)/r.width)),ny=Math.max(0,Math.min(1,(y-r.top)/r.height));fetch('/input',{method:'POST',headers:{'Content-Type':'text/plain'},body:kind+' '+nx+' '+ny}).catch(()=>{})}
 img.addEventListener('pointermove',e=>send('move',e.clientX,e.clientY));img.addEventListener('pointerdown',e=>{img.setPointerCapture(e.pointerId);send('click',e.clientX,e.clientY)});img.addEventListener('contextmenu',e=>e.preventDefault());
 </script></body></html>)HTML";
@@ -109,7 +109,7 @@ void serve(SOCKET client){
   else if(method=="GET"&&path=="/"){textResponse(client,"200 OK","text/html; charset=utf-8",receiverPage());}
   else if(method=="GET"&&path=="/status"){textResponse(client,"200 OK","application/json","{\"name\":\"AirDesk Host\",\"status\":\"ready\",\"capture\":\"gdi-wic\",\"port\":8765}");}
   else if(method=="GET"&&path.rfind("/screen.jpg",0)==0){Bytes jpg;if(captureJpeg(jpg))response(client,"200 OK","image/jpeg",jpg);else textResponse(client,"500 Internal Server Error","text/plain","Screen capture failed");}
-  else if(method=="POST"&&path=="/input"){handleInput(body);textResponse(client,"200 OK","application/json","{\"ok\":true}");}
+  else if(method=="POST"&&path=="/input"){if(g_inputEnabled){handleInput(body);textResponse(client,"200 OK","application/json","{\"ok\":true}");}else{textResponse(client,"403 Forbidden","application/json","{\"ok\":false,\"error\":\"input disabled on Host\"}");}}
   else textResponse(client,"404 Not Found","text/plain","Not found");
   shutdown(client,SD_SEND);closesocket(client);
 }
@@ -124,7 +124,10 @@ int main(){
   sockaddr_in address{};address.sin_family=AF_INET;address.sin_port=htons(kPort);inet_pton(AF_INET,ip.c_str(),&address.sin_addr);
   if(bind(server,reinterpret_cast<sockaddr*>(&address),sizeof(address))==SOCKET_ERROR||listen(server,8)==SOCKET_ERROR){std::cerr<<"Port 8765 is unavailable. Close another AirDesk Host instance.\\n";closesocket(server);WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 1;}
   const std::string url="http://"+ip+":"+std::to_string(kPort)+"/";
-  std::cout<<"AirDesk Host is running.\nOpen on this PC or another device on the same Wi-Fi:\n"<<url<<"\n\nPrototype: local JPEG polling + mouse input. Do not expose this port to the internet.\n";
+  std::cout<<"AirDesk Host is running.\nOpen on this PC or another device on the same Wi-Fi:\n"<<url<<"\n\nPrototype: local JPEG polling. Do not expose this port to the internet.\n";
+  std::cout<<"Enable remote mouse control for devices on this Wi-Fi? [y/N]: ";
+  char inputChoice='n'; std::cin>>inputChoice; g_inputEnabled=(inputChoice=='y'||inputChoice=='Y');
+  std::cout<<"Remote input: "<<(g_inputEnabled?"ENABLED":"DISABLED")<<". Press Ctrl+C to stop.\n";
   while(true){SOCKET client=accept(server,nullptr,nullptr);if(client==INVALID_SOCKET)break;serve(client);}
   closesocket(server);WSACleanup();if(SUCCEEDED(com))CoUninitialize();return 0;
 }
