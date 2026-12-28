@@ -1,7 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
-#include <windows.h>
 #include <winsock2.h>
+#include <windows.h>
 #include <ws2tcpip.h>
 #include <wincodec.h>
 #include <objidl.h>
@@ -54,7 +54,7 @@ bool captureJpeg(Bytes& output) {
   if(!copied){DeleteObject(bitmap);return false;}
   IWICImagingFactory* factory=nullptr; IWICBitmap* wicBitmap=nullptr; IWICBitmapEncoder* encoder=nullptr; IWICBitmapFrameEncode* frame=nullptr; IPropertyBag2* props=nullptr;
   HRESULT hr=CoCreateInstance(CLSID_WICImagingFactory,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory));
-  if(SUCCEEDED(hr))hr=factory->CreateBitmapFromHBITMAP(bitmap,nullptr,WICBitmapUseAlpha,&wicBitmap);
+  if(SUCCEEDED(hr))hr=factory->CreateBitmapFromHBITMAP(bitmap,nullptr,WICBitmapIgnoreAlpha,&wicBitmap);
   // A growable HGLOBAL stream is used because frame size is not known in advance.
   IStream* memStream=nullptr;
   if(SUCCEEDED(hr))hr=CreateStreamOnHGlobal(nullptr,TRUE,&memStream);
