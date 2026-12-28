@@ -7,9 +7,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: host-build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
